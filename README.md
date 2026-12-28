@@ -95,7 +95,7 @@ Fill in these files. `grep -rn REPLACE_ME .` lists what is left.
 
 | File | Content |
 | --- | --- |
-| [stack.env](stack.env) | the host, names, who may sign in, the watched repository, [friction logs](#friction-logs) |
+| [stack.env](stack.env) | the host, names, who may sign in, the watched repository, [friction logs](#help-us-improve-it-friction-logs) |
 | [superagent/config/policy.yaml](superagent/config/policy.yaml) | who may request work, and which requests are accepted |
 | [superagent/config/sources/github.yaml](superagent/config/sources/github.yaml) | the watched repository again, and what the agent sees of it |
 | [superagent/config/executor.yaml](superagent/config/executor.yaml) | the author of the commits, the number of workers |
@@ -141,11 +141,13 @@ Before a worker says that its pull request is ready, it has it reviewed, correct
 
 To check it, on the host: `docker compose exec harness ocr llm test`. If you remove `compose.ocr.yaml` from `COMPOSE_FILE`, another agent does the whole review.
 
-### Friction logs
+## Help us improve it: friction logs
 
-When the harness itself gets in an agent's way (its tools, its sandbox or its instructions, not your project), the agent opens an issue on [DshSoftwareFactory/dsh-software-factory](https://github.com/DshSoftwareFactory/dsh-software-factory/issues?q=label%3Afriction-log), at most one per session. **Please keep this on if you can: it is how we find out what to fix.**
+**Please set `FRICTION_LOGS=1` in [stack.env](stack.env) if your project allows it: it is how we find out what to fix.** It is off by default.
 
-These issues are **public** and come from your agent's GitHub account. The agent is told to leave out your repository, code, names and secrets, but nothing enforces that. If this is a problem for your project, set `FRICTION_LOGS=0` in [stack.env](stack.env).
+When the harness itself gets in an agent's way (its tools, its sandbox or its instructions, not your project), the agent then opens an issue on [DshSoftwareFactory/dsh-software-factory](https://github.com/DshSoftwareFactory/dsh-software-factory/issues?q=label%3Afriction-log), at most one per session.
+
+These issues are **public** and come from your agent's GitHub account. The agent is told to leave out your repository, code, names and secrets, but nothing enforces that. Think twice before you turn this on for a private project.
 
 ## Add-ons
 
