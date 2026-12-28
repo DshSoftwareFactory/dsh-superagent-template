@@ -7,9 +7,14 @@ config:
   cli: /usr/local/bin/gh
   pollSeconds: 60
   failuresBeforeError: 3
-  # What the agent sees besides messages that mention it. observePulls lets it
-  # review the pull requests of the people in policy.yaml (rule pr-review).
-  observeIssues: false
-  observePulls: false
+  # What the agent receives besides messages that mention it. ../eval.yaml says
+  # whether it acts on them (auto), only assesses them (observe) or ignores them,
+  # and ../policy.yaml what it may do, for the people listed there.
+  observeIssues: true
+  # New pull requests, which it reviews (rule pr-review).
+  observePulls: true
+  # Every comment, so many more assessments. Its own tickets do not need this.
   observeComments: false
-  observeCi: false
+  # CI of the default branch. The panel shows it; to have the agent repair it, see
+  # ci-fix in ../policy.yaml.
+  observeCi: true

@@ -43,12 +43,23 @@ rules:
       without another message. A later comment on the PR resumes the ticket:
       review again, only the commits since your last review, when it asks for
       one; otherwise report dropped again without replying."
+  # Repairs the default branch. Uncomment this and `admission` below: a CI result
+  # has no sender, so it is ignored without it.
+  #- id: ci-fix
+  #  name: Broken default branch
+  #  enabled: true
+  #  instruction: The CI of the default branch failed because of the code, not of an
+  #    outage or a flaky test. Find the cause and open a pull request that fixes it.
+  #    A result that passed or is still running asks for nothing.
 sources:
   github:
     # Who may request work, as login:id (https://api.github.com/users/<login>),
     # so that nobody inherits a renamed or released login. Not the agent itself.
     allowed:
       - REPLACE_ME_LOGIN:REPLACE_ME_ID
+    #admission:
+    #  ci:
+    #    unlistedUnaddressed: inferred
   # With compose.slack.yaml: member IDs (profile, ⋮, Copy member ID).
   #slack:
   #  allowed:

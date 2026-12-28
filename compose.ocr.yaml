@@ -1,0 +1,13 @@
+# The model of OpenCodeReview (`ocr review`), in config/ocr.json. A worker has its
+# own pull request reviewed with it, up to selfReviewRounds times
+# (superagent/config/executor.yaml), before it says that the work is ready.
+#
+# Remove this file from COMPOSE_FILE and another agent does these reviews instead.
+# If you use compose.providers.yaml without compose.deepseek.yaml, put your
+# provider in config/ocr.json (README.md, "Reviews").
+services:
+  harness:
+    environment:
+      OCR_HOME: /opt/ocr
+    volumes:
+      - ./config/ocr.json:/opt/ocr/config.json:ro
