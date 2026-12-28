@@ -219,3 +219,9 @@ Nothing is backed up: the settings are here and the work is on GitHub. Losing th
 | `harness` does not start the first time | the agent's token or its access to the repository: `docker compose logs harness` on the host |
 | No answer on Slack | the two tokens, or the bot is not in the channel: the panel's Slack source says what is wrong; the deploy does not check the tokens |
 | The host, a VM, crashes or hangs while idle | possibly a CPU set to `migratable='off'`: see [step 1](#1-a-host) |
+
+## Working on this template
+
+This is about the template itself, not your copy of it.
+
+Its shared configuration must stay the same as in [dsh-personal-template](https://github.com/DshSoftwareFactory/dsh-personal-template) at all times: a change to something that both have needs a pull request on each. [AGENTS.md](AGENTS.md) says what is shared and how to compare the two.
