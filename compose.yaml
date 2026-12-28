@@ -8,13 +8,15 @@ name: dsh-superagent
 services:
   harness:
     image: ghcr.io/dshsoftwarefactory/dsh-software-factory:0.4.0-rc.1-r2-bwrap.1-superagent-augmented.1@sha256:1ab63e1c7293749945490a8a048df793afb62cef76db0b473eff65faaff9a72b
-    # The image's own command plus --trusted-host.
+    # The image's own command plus the Slack patch and --trusted-host.
     command:
       - web
       - --patch
       - /opt/deepseek-harness/plugins/dsh-always-on/cordis.patch.yml
       - --patch
       - /opt/deepseek-harness/web.cordis.patch.yml
+      - --patch
+      - /opt/stack/slack.patch.yml
       - --no-open
       - --trusted-host
       - ${NODE_NAME}.${TAILNET}
@@ -42,6 +44,7 @@ services:
       - home:/home/node/.dsh
       - workspace:/workspace
       - ./superagent/config:/opt/superagent/config:ro
+      - ./config/slack.patch.yml:/opt/stack/slack.patch.yml:ro
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=512m

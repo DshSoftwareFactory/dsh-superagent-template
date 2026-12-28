@@ -1,0 +1,16 @@
+# Requests from Slack: needs compose.slack.yaml in COMPOSE_FILE (stack.env), and
+# the people in superagent/config/policy.yaml.
+enabled: false
+config:
+  # Where compose.slack.yaml puts the two secrets. Never write a token here.
+  botTokenFile: /run/secrets/slack_bot_token
+  appTokenFile: /run/secrets/slack_app_token
+  # The channels to listen to: the ID is at the bottom of the channel's details.
+  # Invite the bot to each one.
+  channels: []
+  #channels:
+  #  - channelId: C0123456789
+  #    name: dev
+  #    listen: mentions
+  directMessages: true
+  otherChannels: none

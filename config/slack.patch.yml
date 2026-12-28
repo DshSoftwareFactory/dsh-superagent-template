@@ -1,0 +1,6 @@
+# Loads the Superagent's Slack source. Always on, and harmless without
+# compose.slack.yaml: superagent/config/sources/slack.yaml decides whether it
+# connects.
+- id: dsh-superagent-slack
+  name: dsh-superagent/slack-watch
+  disabled: false

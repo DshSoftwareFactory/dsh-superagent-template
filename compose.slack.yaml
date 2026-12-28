@@ -1,0 +1,17 @@
+# Add-on: requests from Slack. It connects outwards (Socket Mode), so nothing is
+# exposed. Turn it on in superagent/config/sources/slack.yaml too, and list who
+# may request work in superagent/config/policy.yaml.
+#
+# Only the secrets are here: the patch that loads the plugin is in compose.yaml,
+# because a second `command` would replace the one of compose.providers.yaml.
+services:
+  harness:
+    secrets:
+      - slack_bot_token
+      - slack_app_token
+
+secrets:
+  slack_bot_token:
+    file: ./secrets/slack_bot_token
+  slack_app_token:
+    file: ./secrets/slack_app_token

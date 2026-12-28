@@ -64,6 +64,8 @@ jobs:
           SUPERAGENT_GH_TOKEN: ${{ secrets.SUPERAGENT_GH_TOKEN }}
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           PROVIDER_API_KEY: ${{ secrets.PROVIDER_API_KEY }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_APP_TOKEN: ${{ secrets.SLACK_APP_TOKEN }}
         run: |
           # Only the secrets that the enabled add-ons need, on SSH's stdin and
           # never on a command line.
