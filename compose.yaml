@@ -37,6 +37,8 @@ services:
       DSH_SUPERAGENT_GITHUB_REPOSITORY: ${GITHUB_REPOSITORY_TO_WATCH}
       DSH_SUPERAGENT_REPO_DIR: /workspace/repo
       DSH_SUPERAGENT_GH_TOKEN_FILE: /run/secrets/superagent_gh_token
+      # Public issues about the harness: see stack.env.
+      DSH_SUPERAGENT_FRICTION_LOGS: ${FRICTION_LOGS:-0}
     secrets:
       - dsh_github_client_secret
       - superagent_gh_token

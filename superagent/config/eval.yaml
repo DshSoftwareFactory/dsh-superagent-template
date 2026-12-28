@@ -1,6 +1,11 @@
-# Whether the Superagent also assesses messages nobody addressed to it: off,
-# observe (assess, do nothing) or auto. It spends tokens.
-mode: off
+# What the Superagent does with messages that nobody addressed to it, which it
+# receives because of the observe* switches in sources/github.yaml:
+#   auto     starts the work when a rule of policy.yaml matches, such as pr-review
+#   observe  only assesses them: the panel shows what it would have accepted
+#   off      ignores them
+# auto and observe spend tokens on every such message. Requests that mention the
+# agent work in every mode.
+mode: auto
 timeoutSeconds: 120
 # Without this, dsh's default model.
 #model:

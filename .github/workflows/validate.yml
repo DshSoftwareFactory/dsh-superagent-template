@@ -67,6 +67,12 @@ jobs:
           addon="$(jq '.services.harness.secrets | any(.source == "slack_bot_token")' <<<"$config")"
           [ "$enabled" = "$addon" ] \
             || { echo "::error::turn Slack on, or off, in both places: compose.slack.yaml in stack.env ($addon) and superagent/config/sources/slack.yaml ($enabled)"; exit 1; }
+          # Without its key, ocr fails and the reviews silently go to another agent.
+          if jq -e '.services.harness.environment.OCR_HOME' <<<"$config" >/dev/null; then
+            key="$(jq -r '.custom_providers[.provider].api_key_cmd | capture("^cat /run/secrets/(?<name>.+)$").name' config/ocr.json)"
+            [ -z "$key" ] || jq -e --arg key "$key" '.services.harness.secrets | any(.source == $key)' <<<"$config" >/dev/null \
+              || { echo "::error::config/ocr.json reads the secret $key, which no file of COMPOSE_FILE provides"; exit 1; }
+          fi
           image="$(jq -r '.services.harness.image' <<<"$config")"
           for _ in 1 2 3 4; do docker pull -q "$image" && break; sleep 15; done
           docker run --rm --network none -v "$PWD/superagent/config:/config:ro" --entrypoint node "$image" \

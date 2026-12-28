@@ -87,7 +87,7 @@ gh secret set --env production NAME
 | `TS_WEB_CLIENT_SECRET` | the secret of the OAuth client with `tag:dsh-web` |
 | `DSH_GITHUB_CLIENT_SECRET` | the GitHub App's client secret |
 | `SUPERAGENT_GH_TOKEN` | the agent account's token |
-| `DEEPSEEK_API_KEY` | your DeepSeek key, unless you remove `compose.deepseek.yaml` from `COMPOSE_FILE` |
+| `DEEPSEEK_API_KEY` | your DeepSeek key, unless you remove `compose.deepseek.yaml` from `COMPOSE_FILE` (then see [Reviews](#reviews)) |
 
 ### 6. Settings
 
@@ -95,10 +95,11 @@ Fill in these files. `grep -rn REPLACE_ME .` lists what is left.
 
 | File | Content |
 | --- | --- |
-| [stack.env](stack.env) | the host, names, who may sign in, the watched repository |
+| [stack.env](stack.env) | the host, names, who may sign in, the watched repository, [friction logs](#friction-logs) |
 | [superagent/config/policy.yaml](superagent/config/policy.yaml) | who may request work, and which requests are accepted |
 | [superagent/config/sources/github.yaml](superagent/config/sources/github.yaml) | the watched repository again, and what the agent sees of it |
 | [superagent/config/executor.yaml](superagent/config/executor.yaml) | the author of the commits, the number of workers |
+| [superagent/config/eval.yaml](superagent/config/eval.yaml) | whether it also works [without being asked](#work-nobody-asked-for): yes, unless you change it |
 | [superagent/config/prompts/communication.md](superagent/config/prompts/communication.md) | your GitHub login, in the line that opens every message |
 
 ### 7. Deploy
@@ -108,6 +109,43 @@ Push to `main`. When the workflow is green, open `https://superagent.<your tailn
 Then add a ruleset on `main` that requires a pull request and the `validate` check: whoever can push to `main` controls the host.
 
 To try it, mention the agent's account in an issue of the watched repository and ask for a small change.
+
+## What it does by default
+
+### Work nobody asked for
+
+Besides the messages that mention it, the agent receives new issues, new pull requests and the CI results of the default branch ([sources/github.yaml](superagent/config/sources/github.yaml)). When one comes from a person in [policy.yaml](superagent/config/policy.yaml) and matches a rule there, it starts working. With the rules of this template, it reviews each new pull request, and takes up issues that ask for a small text or visual fix.
+
+This spends tokens on every new issue and pull request. The `mode` in [eval.yaml](superagent/config/eval.yaml) decides:
+
+| `mode` | Effect |
+| --- | --- |
+| `auto` | it does the work |
+| `observe` | it does nothing, but the panel shows what it would have accepted: a way to try it first |
+| `off` | it only answers messages that mention it |
+
+CI results only appear in the panel. To have the agent repair a broken default branch, uncomment the two parts about CI in [policy.yaml](superagent/config/policy.yaml).
+
+### Reviews
+
+Before a worker says that its pull request is ready, it has it reviewed, corrects what the review finds, and starts again: three rounds at most (`selfReviewRounds` in [executor.yaml](superagent/config/executor.yaml)). Each round is a review on the pull request, "Automated review, round 1 of up to 3".
+
+[OpenCodeReview](https://github.com/alibaba/open-code-review) does these reviews, with the model in [config/ocr.json](config/ocr.json), and another agent covers the files it does not support. With your own provider instead of DeepSeek, copy these values from [config/providers.patch.yml](config/providers.patch.yml):
+
+| `config/ocr.json` | Value |
+| --- | --- |
+| `url` | `baseURL` |
+| `protocol` | `openai` for the `api` `openai-completions`, `openai-responses` for `openai-responses`, `anthropic` for `anthropic-messages` |
+| `model` | the `id` of one of the models |
+| `api_key_cmd` | `cat /run/secrets/provider_api_key` |
+
+To check it, on the host: `docker compose exec harness ocr llm test`. If you remove `compose.ocr.yaml` from `COMPOSE_FILE`, another agent does the whole review.
+
+### Friction logs
+
+When the harness itself gets in an agent's way (its tools, its sandbox or its instructions, not your project), the agent opens an issue on [DshSoftwareFactory/dsh-software-factory](https://github.com/DshSoftwareFactory/dsh-software-factory/issues?q=label%3Afriction-log), at most one per session. **Please keep this on if you can: it is how we find out what to fix.**
+
+These issues are **public** and come from your agent's GitHub account. The agent is told to leave out your repository, code, names and secrets, but nothing enforces that. If this is a problem for your project, set `FRICTION_LOGS=0` in [stack.env](stack.env).
 
 ## Add-ons
 

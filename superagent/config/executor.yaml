@@ -1,5 +1,7 @@
 # The workers: one git worktree of /workspace/repo per ticket.
 maxWorkers: 3
+# How many times a worker has its own pull request reviewed, and corrects it, before
+# it says that the work is ready: 0 to 5. compose.ocr.yaml sets the reviewing model.
 selfReviewRounds: 3
 # Under /workspace, the only folder that the Docker add-ons share.
 directory: /workspace/.superagent-tickets
