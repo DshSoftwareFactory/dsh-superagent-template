@@ -11,6 +11,8 @@ services:
       - --patch
       - /opt/deepseek-harness/web.cordis.patch.yml
       - --patch
+      - /opt/stack/slack.patch.yml
+      - --patch
       - /opt/stack/providers.patch.yml
       - --no-open
       - --trusted-host

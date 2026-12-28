@@ -49,3 +49,8 @@ sources:
     # so that nobody inherits a renamed or released login. Not the agent itself.
     allowed:
       - REPLACE_ME_LOGIN:REPLACE_ME_ID
+  # With compose.slack.yaml: member IDs (profile, ⋮, Copy member ID).
+  #slack:
+  #  allowed:
+  #    - id: U0123456789
+  #      name: Somebody

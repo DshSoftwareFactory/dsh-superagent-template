@@ -119,8 +119,57 @@ Turn one on by adding its file to `COMPOSE_FILE` in [stack.env](stack.env), sepa
 | [compose.docker-sysbox.yaml](compose.docker-sysbox.yaml) | the same without KVM, sharing the host's kernel | [host/install-sysbox.sh](host/install-sysbox.sh), run on the host before the first deploy (it refuses to run while containers exist) |
 | [compose.browser.yaml](compose.browser.yaml) | a headless browser for screenshots and browser tests | |
 | [compose.providers.yaml](compose.providers.yaml) | your own model providers, in [config/providers.patch.yml](config/providers.patch.yml) | secret `PROVIDER_API_KEY` |
+| [compose.slack.yaml](compose.slack.yaml) | requests from Slack, answered there | see [Slack](#slack) |
 
 With a Docker add-on, every agent session has full control over the workspace. A deploy fails until the host has the runtime: run the script, then the workflow again.
+
+### Slack
+
+The Superagent connects outwards to Slack (Socket Mode), so nothing is exposed. A workspace admin may have to approve the app.
+
+1. On <https://api.slack.com/apps>, choose **Create New App**, then **From a manifest**, pick the workspace and paste:
+
+   ```yaml
+   display_information:
+     name: superagent
+   features:
+     app_home:
+       messages_tab_enabled: true
+       messages_tab_read_only_enabled: false
+     bot_user:
+       display_name: superagent
+       always_online: true
+   oauth_config:
+     scopes:
+       bot:
+         - channels:history
+         - channels:read
+         - chat:write
+         - files:read
+         - groups:history
+         - groups:read
+         - im:history
+         - im:read
+         - mpim:history
+         - mpim:read
+         - users:read
+   settings:
+     event_subscriptions:
+       bot_events:
+         - message.channels
+         - message.groups
+         - message.im
+         - message.mpim
+     socket_mode_enabled: true
+     token_rotation_enabled: false
+   ```
+
+2. **Basic Information → App-Level Tokens**: generate a token with the scope `connections:write`. It starts with `xapp-` and is the secret `SLACK_APP_TOKEN`.
+3. **Install App**: install it and copy the **Bot User OAuth Token**. It starts with `xoxb-` and is the secret `SLACK_BOT_TOKEN`.
+4. Run `/invite @superagent` in each channel it should listen to. It can read every channel it is in.
+5. Add `compose.slack.yaml` to `COMPOSE_FILE` in [stack.env](stack.env), then set `enabled: true` and the channels in [superagent/config/sources/slack.yaml](superagent/config/sources/slack.yaml), and the people who may request work in [superagent/config/policy.yaml](superagent/config/policy.yaml).
+
+List the people by member ID: `syncChannel`, which fills the list from a channel, does not work with settings that come from Git.
 
 ## Changing something
 
@@ -168,4 +217,5 @@ Nothing is backed up: the settings are here and the work is on GitHub. Losing th
 | `tailscale` does not become healthy | the `tag:dsh-web` OAuth client: `docker compose logs tailscale` on the host |
 | GitHub refuses the sign-in address | the GitHub App's callback URL differs from the address of the web UI |
 | `harness` does not start the first time | the agent's token or its access to the repository: `docker compose logs harness` on the host |
+| No answer on Slack | the two tokens, or the bot is not in the channel: the panel's Slack source says what is wrong; the deploy does not check the tokens |
 | The host, a VM, crashes or hangs while idle | possibly a CPU set to `migratable='off'`: see [step 1](#1-a-host) |

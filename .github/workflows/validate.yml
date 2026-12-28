@@ -63,6 +63,10 @@ jobs:
           watched="$(jq -r '.services.harness.environment.DSH_SUPERAGENT_GITHUB_REPOSITORY' <<<"$config")"
           [ "$(yq .config.repository superagent/config/sources/github.yaml)" = "$watched" ] \
             || { echo "::error::stack.env and superagent/config/sources/github.yaml name different repositories"; exit 1; }
+          enabled="$(yq .enabled superagent/config/sources/slack.yaml)"
+          addon="$(jq '.services.harness.secrets | any(.source == "slack_bot_token")' <<<"$config")"
+          [ "$enabled" = "$addon" ] \
+            || { echo "::error::turn Slack on, or off, in both places: compose.slack.yaml in stack.env ($addon) and superagent/config/sources/slack.yaml ($enabled)"; exit 1; }
           image="$(jq -r '.services.harness.image' <<<"$config")"
           for _ in 1 2 3 4; do docker pull -q "$image" && break; sleep 15; done
           docker run --rm --network none -v "$PWD/superagent/config:/config:ro" --entrypoint node "$image" \
