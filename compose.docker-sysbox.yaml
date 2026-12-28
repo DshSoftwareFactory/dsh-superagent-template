@@ -1,0 +1,47 @@
+# Add-on: a Docker daemon for the agents, run unprivileged by Sysbox. The host
+# needs host/install-sysbox.sh, but no KVM. It shares the host's kernel: with
+# KVM, prefer compose.docker-kata.yaml. Never both.
+#
+# Any session that can run `docker` is root over the whole workspace. Guide:
+# https://github.com/DshSoftwareFactory/dsh-software-factory/blob/main/docs/sysbox-docker.md
+services:
+  dind:
+    image: docker.io/library/docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
+    runtime: sysbox-runc
+    privileged: false
+    entrypoint: ["/bin/sh", "/usr/local/bin/dind-guard.sh"]
+    environment:
+      DOCKER_TLS_CERTDIR: /certs
+      DOCKER_TLS_SAN: DNS:dind
+    volumes:
+      - ./dind/dind-guard.sh:/usr/local/bin/dind-guard.sh:ro
+      - dind-certs-ca:/certs/ca
+      - dind-certs-client:/certs/client
+      - dind-data:/var/lib/docker
+      - workspace:/workspace
+    pids_limit: 4096
+    mem_limit: ${DOCKER_MEMORY:-3g}
+    cpus: ${DOCKER_CPUS:-2}
+    healthcheck:
+      test: ["CMD", "/bin/sh", "/usr/local/bin/dind-guard.sh", "check"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    restart: unless-stopped
+
+  harness:
+    environment:
+      DOCKER_HOST: tcp://dind:2376
+      DOCKER_TLS_VERIFY: "1"
+      DOCKER_CERT_PATH: /certs/client
+    volumes:
+      - dind-certs-client:/certs/client:ro
+    depends_on:
+      dind:
+        condition: service_healthy
+
+volumes:
+  dind-certs-ca:
+  dind-certs-client:
+  dind-data:

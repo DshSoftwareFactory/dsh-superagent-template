@@ -1,0 +1,16 @@
+# The workers: one git worktree of /workspace/repo per ticket.
+maxWorkers: 3
+selfReviewRounds: 3
+# Under /workspace, the only folder that the Docker add-ons share.
+directory: /workspace/.superagent-tickets
+# The first two lines set the author of the commits: the agent's account. Its
+# id is on https://api.github.com/users/<login>.
+prepare: |-
+  git -C /workspace/repo config user.name "REPLACE_ME_AGENT_LOGIN" &&
+  git -C /workspace/repo config user.email "REPLACE_ME_AGENT_ID+REPLACE_ME_AGENT_LOGIN@users.noreply.github.com" &&
+  git -C /workspace/repo fetch --no-tags "https://github.com/$DSH_SUPERAGENT_GITHUB_REPOSITORY.git" "${DSH_SUPERAGENT_GITHUB_PR_HEAD:-HEAD}:refs/dsh-superagent/$DSH_SUPERAGENT_TICKET" &&
+  git -C /workspace/repo worktree add -b "superagent/$DSH_SUPERAGENT_NAME" "$DSH_SUPERAGENT_DIR" "refs/dsh-superagent/$DSH_SUPERAGENT_TICKET"
+# Without this, dsh's default model.
+#model:
+#  provider: deepseek-official
+#  model: deepseek-flash

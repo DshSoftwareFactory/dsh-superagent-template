@@ -1,0 +1,73 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    # Not `paths-ignore: "**.md"`: prompts are Markdown.
+    paths:
+      - "**"
+      - "!README.md"
+      - "!docs/**"
+      - "!host/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  deploy:
+    needs: validate
+    # Never from the template itself.
+    if: github.ref == 'refs/heads/main' && !github.event.repository.is_template
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Read stack.env
+        run: grep -E '^(DEPLOY_HOST|STACK_DIR)=' stack.env >> "$GITHUB_ENV"
+
+      - name: Fetch the Docker add-on scripts
+        run: scripts/fetch-dind.sh
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_DEPLOY_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_DEPLOY_CLIENT_SECRET }}
+          tags: tag:dsh-ci
+
+      - name: Copy the files
+        run: |
+          mkdir -p ~/.ssh && echo "StrictHostKeyChecking accept-new" >> ~/.ssh/config
+          # The copy deletes what is not in this repository, so refuse a folder
+          # that holds anything other than this stack.
+          # shellcheck disable=SC2029 # expanded here on purpose
+          ssh "$DEPLOY_HOST" "[ -z \"\$(ls -A '$STACK_DIR' 2>/dev/null)\" ] || grep -qx '$(grep '^name: ' compose.yaml)' '$STACK_DIR/compose.yaml'" \
+            || { echo "::error::$STACK_DIR on $DEPLOY_HOST is not this stack (or the host cannot be reached)"; exit 1; }
+          rsync -a --delete --exclude=/.git --exclude=/.github \
+            --exclude=/.env --exclude=/compose.hashes.yaml --exclude=/secrets \
+            ./ "$DEPLOY_HOST:$STACK_DIR/"
+
+      - name: Deploy
+        env:
+          TS_WEB_CLIENT_SECRET: ${{ secrets.TS_WEB_CLIENT_SECRET }}
+          DSH_GITHUB_CLIENT_SECRET: ${{ secrets.DSH_GITHUB_CLIENT_SECRET }}
+          SUPERAGENT_GH_TOKEN: ${{ secrets.SUPERAGENT_GH_TOKEN }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          PROVIDER_API_KEY: ${{ secrets.PROVIDER_API_KEY }}
+        run: |
+          # Only the secrets that the enabled add-ons need, on SSH's stdin and
+          # never on a command line.
+          # shellcheck disable=SC2029 # expanded here on purpose
+          for name in $(scripts/deploy-remote.sh --secret-names); do
+            printf '%s=%s\n' "$name" "$(printf '%s' "${!name}" | base64 -w0)"
+          done | ssh "$DEPLOY_HOST" "'$STACK_DIR/scripts/deploy-remote.sh'"

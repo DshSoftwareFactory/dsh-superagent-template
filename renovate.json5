@@ -1,0 +1,38 @@
+// Updates, for Renovate (https://github.com/apps/renovate): install the app on
+// this repository and it opens pull requests. Merging one deploys it.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: ['config:recommended', 'docker:pinDigests', 'helpers:pinGitHubActionDigests'],
+  minimumReleaseAge: '2 days',
+  customManagers: [
+    {
+      customType: 'regex',
+      description: 'The release that the Docker add-on scripts come from',
+      managerFilePatterns: ['/^scripts/fetch-dind\\.sh$/'],
+      matchStrings: [
+        '# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\nFACTORY_TAG=(?<currentValue>\\S+)\\nFACTORY_COMMIT=(?<currentDigest>[0-9a-f]{40})\\n',
+      ],
+    },
+  ],
+  packageRules: [
+    {
+      description: 'DSH Software Factory: the image and the scripts move together, pre-releases included',
+      matchPackageNames: ['ghcr.io/dshsoftwarefactory/dsh-software-factory', 'DshSoftwareFactory/dsh-software-factory'],
+      groupName: 'DSH Software Factory',
+      ignoreUnstable: false,
+      minimumReleaseAge: null,
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<prerelease>(?:alpha|beta|rc)\\.\\d+-r\\d+-augmented\\.\\d+)|-r(?<build>\\d+)-augmented\\.(?<revision>\\d+))$',
+    },
+    {
+      description: 'The superagent variant has its own tags',
+      matchPackageNames: ['ghcr.io/dshsoftwarefactory/dsh-software-factory'],
+      matchCurrentValue: '/-superagent-/',
+      versioning: 'regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<prerelease>(?:alpha|beta|rc)\\.\\d+-r\\d+-bwrap\\.\\d+-superagent-augmented\\.\\d+)|-r(?<build>\\d+)-bwrap\\.\\d+-superagent-augmented\\.(?<revision>\\d+))$',
+    },
+    {
+      description: 'docker:dind 30 is not tested with the Docker add-ons',
+      matchPackageNames: ['docker.io/library/docker', 'docker'],
+      allowedVersions: '<30',
+    },
+  ],
+}

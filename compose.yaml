@@ -1,0 +1,129 @@
+# A Superagent that turns requests on one GitHub repository into pull requests,
+# with its web UI on your tailnet only. Your settings are in stack.env and
+# superagent/config, not here. Add-ons: README.md.
+#
+# Its workers follow text written by other people, with full access inside the
+# container: give it no secret it can do without, and mount nothing else in it.
+name: dsh-superagent
+services:
+  harness:
+    image: ghcr.io/dshsoftwarefactory/dsh-software-factory:0.4.0-rc.1-r2-bwrap.1-superagent-augmented.1@sha256:1ab63e1c7293749945490a8a048df793afb62cef76db0b473eff65faaff9a72b
+    # The image's own command plus --trusted-host.
+    command:
+      - web
+      - --patch
+      - /opt/deepseek-harness/plugins/dsh-always-on/cordis.patch.yml
+      - --patch
+      - /opt/deepseek-harness/web.cordis.patch.yml
+      - --no-open
+      - --trusted-host
+      - ${NODE_NAME}.${TAILNET}
+    environment:
+      TZ: ${TIMEZONE}
+      DSH_TELEMETRY_DISABLED: "1"
+      DSH_DESKTOP_ENABLED: "0"
+      HOME: /workspace
+      DSH_GITHUB_AUTH_CLIENT_ID: ${GITHUB_APP_CLIENT_ID}
+      DSH_GITHUB_AUTH_CLIENT_SECRET_FILE: /run/secrets/dsh_github_client_secret
+      DSH_GITHUB_AUTH_PUBLIC_URL: https://${NODE_NAME}.${TAILNET}
+      DSH_GITHUB_AUTH_ALLOWED_USERS: ${ALLOWED_USERS}
+      DSH_SUPERAGENT_TRUSTED_HOSTS: ${NODE_NAME}.${TAILNET}
+      # Settings come from superagent/config; the panel only shows them.
+      DSH_SUPERAGENT_CONFIG_DIR: /opt/superagent/config
+      DSH_SUPERAGENT_CONFIG_READONLY: "true"
+      # These two only clone the repository, at the first start.
+      DSH_SUPERAGENT_GITHUB_REPOSITORY: ${GITHUB_REPOSITORY_TO_WATCH}
+      DSH_SUPERAGENT_REPO_DIR: /workspace/repo
+      DSH_SUPERAGENT_GH_TOKEN_FILE: /run/secrets/superagent_gh_token
+    secrets:
+      - dsh_github_client_secret
+      - superagent_gh_token
+    volumes:
+      - home:/home/node/.dsh
+      - workspace:/workspace
+      - ./superagent/config:/opt/superagent/config:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=512m
+    shm_size: "1gb"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 1024
+    mem_limit: 4g
+    cpus: 2
+    # Lets running workers finish their turn when a change restarts it.
+    stop_grace_period: 2m
+    restart: unless-stopped
+    # 401 is the sign-in page.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3080/').then(r => process.exit(r.status === 401 ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 15s
+      timeout: 3s
+      start_period: 30s
+      retries: 3
+
+  # Puts the web UI on the tailnet, with HTTPS (tailscale/serve.json). It is a
+  # machine of its own there, and nothing else can reach this stack. Do not give
+  # it the Harness's network: the Harness trusts what comes from loopback.
+  tailscale:
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
+    # The secret is an OAuth client secret. Without ephemeral=false, Tailscale
+    # would delete the machine, and its name, whenever it is offline.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        TS_AUTHKEY="$$(cat /run/secrets/ts_web_client_secret)?ephemeral=false&preauthorized=true"
+        export TS_AUTHKEY
+        exec /usr/local/bin/containerboot
+    environment:
+      TS_HOSTNAME: ${NODE_NAME}
+      TS_EXTRA_ARGS: --advertise-tags=tag:dsh-web
+      TS_STATE_DIR: /var/lib/tailscale
+      # The secret is used once; the volume keeps the login.
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    secrets:
+      - ts_web_client_secret
+    volumes:
+      - tailscale:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_READ_SEARCH # read the secret, which belongs to uid 1000
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9002/healthz"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 3
+
+volumes:
+  home:
+  workspace:
+  tailscale:
+
+secrets:
+  dsh_github_client_secret:
+    file: ./secrets/dsh_github_client_secret
+  superagent_gh_token:
+    file: ./secrets/superagent_gh_token
+  ts_web_client_secret:
+    file: ./secrets/ts_web_client_secret

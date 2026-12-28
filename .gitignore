@@ -1,0 +1,6 @@
+# Written on the host by scripts/deploy-remote.sh
+/.env
+/compose.hashes.yaml
+/secrets/
+# Downloaded by scripts/fetch-dind.sh
+/dind/

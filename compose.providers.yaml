@@ -1,0 +1,29 @@
+# Add-on: your own model providers, described in config/providers.patch.yml.
+# Their API key is the secret PROVIDER_API_KEY; for a second key, repeat its
+# lines here under another name and add it to .github/workflows/deploy.yml.
+services:
+  harness:
+    # The command of compose.yaml plus one --patch: keep both in step.
+    command:
+      - web
+      - --patch
+      - /opt/deepseek-harness/plugins/dsh-always-on/cordis.patch.yml
+      - --patch
+      - /opt/deepseek-harness/web.cordis.patch.yml
+      - --patch
+      - /opt/stack/providers.patch.yml
+      - --no-open
+      - --trusted-host
+      - ${NODE_NAME}.${TAILNET}
+    environment:
+      # DSH_SECRET_<NAME>_FILE gives <NAME> to dsh, not to the agents' shells.
+      # Keep KEY or TOKEN in the name: dsh hides those from the agents.
+      DSH_SECRET_PROVIDER_API_KEY_FILE: /run/secrets/provider_api_key
+    secrets:
+      - provider_api_key
+    volumes:
+      - ./config/providers.patch.yml:/opt/stack/providers.patch.yml:ro
+
+secrets:
+  provider_api_key:
+    file: ./secrets/provider_api_key

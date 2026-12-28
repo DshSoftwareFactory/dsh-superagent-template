@@ -1,0 +1,23 @@
+# Model providers, used when compose.providers.yaml is on. This list replaces
+# the providers added in the web UI: add them here instead.
+#
+# To reach a model server on your tailnet, use its 100.x.y.z address: containers
+# do not resolve tailnet names. If your tailnet policy is not allow-all, it must
+# let tag:dsh-host reach that server.
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      my-provider:
+        displayName: My provider
+        # openai-completions, openai-responses or anthropic-messages
+        api: openai-completions
+        baseURL: https://llm.example.com/v1
+        # A server without a key still needs a value: set the secret to `unused`.
+        apiKeyEnv: PROVIDER_API_KEY
+        timeoutMs: 600000
+        models:
+          - id: vendor/model-name
+            name: Model name
+            contextWindow: 131072
+            maxTokens: 32768

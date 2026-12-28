@@ -1,0 +1,12 @@
+# The DeepSeek API key (secret DEEPSEEK_API_KEY). Remove this file from
+# COMPOSE_FILE if you only use other model providers.
+services:
+  harness:
+    environment:
+      DEEPSEEK_API_KEY_FILE: /run/secrets/deepseek_api_key
+    secrets:
+      - deepseek_api_key
+
+secrets:
+  deepseek_api_key:
+    file: ./secrets/deepseek_api_key

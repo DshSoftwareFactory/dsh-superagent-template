@@ -1,0 +1,15 @@
+# The watched repository. Only one running Superagent may use an agent account:
+# two would answer the same requests.
+enabled: true
+config:
+  # The same as GITHUB_REPOSITORY_TO_WATCH in stack.env.
+  repository: REPLACE_ME_OWNER/REPLACE_ME_REPO
+  cli: /usr/local/bin/gh
+  pollSeconds: 60
+  failuresBeforeError: 3
+  # What the agent sees besides messages that mention it. observePulls lets it
+  # review the pull requests of the people in policy.yaml (rule pr-review).
+  observeIssues: false
+  observePulls: false
+  observeComments: false
+  observeCi: false

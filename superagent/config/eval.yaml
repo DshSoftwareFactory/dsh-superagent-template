@@ -1,0 +1,8 @@
+# Whether the Superagent also assesses messages nobody addressed to it: off,
+# observe (assess, do nothing) or auto. It spends tokens.
+mode: off
+timeoutSeconds: 120
+# Without this, dsh's default model.
+#model:
+#  provider: deepseek-official
+#  model: deepseek-flash

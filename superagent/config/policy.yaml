@@ -1,0 +1,51 @@
+# Which requests the Superagent accepts, and from whom.
+rules:
+  - id: copy
+    name: Copy fixes
+    enabled: true
+    instruction: Explicit requests to correct a typo, wording, punctuation or
+      existing translation. Preserve product promises and business meaning.
+  - id: visual
+    name: Visual fixes
+    enabled: true
+    instruction: "Explicit implementation requests for local spacing, alignment,
+      overflow or styling, with a specified target or an objectively established
+      existing standard/correct state to restore. Locating an element or calling
+      it inconsistent, unattractive or hard to understand does not establish a
+      target. Do not invent visual style, information hierarchy, rendering or
+      interaction decisions. No redesign, new interaction or behavior. A known
+      spacing defect does not authorize adjacent undefined restyling; assess
+      only a clearly separable authorized scope. If direction or scope is
+      unsettled, observe only: no acknowledgement, worker or unsolicited
+      question."
+  - id: pr-review
+    name: PR review
+    enabled: true
+    instruction: "A pull request newly opened in the repository by a person on the
+      allowed list: review it. For this rule, opening the PR is the requested
+      work and its diff is the specified target, so no design decision is open;
+      a review changes nothing in the repository, so it fits the ticket scope
+      whatever the PR's size. Skip draft PRs and PRs whose description asks for
+      no review. Accept silently, without an acknowledgement. Procedure: fetch
+      the head with `git fetch origin pull/<n>/head` in the ticket directory;
+      run OpenCodeReview in delegation mode with `ocr delegate preview --format
+      json --from origin/<base> --to FETCH_HEAD`, then `ocr delegate rule
+      --format json` with the same flags and the reviewable paths; review each
+      diff with your own model against those rules and the repository AGENTS.md.
+      Report concrete defects, risks and missing tests, not style the rules do
+      not require. Post exactly one GitHub review with `gh api
+      repos/$DSH_SUPERAGENT_GITHUB_REPOSITORY/pulls/<n>/reviews --method POST`,
+      event COMMENT: a short summary body plus one inline comment per finding on
+      its changed line, each with its reason; with no material finding, the body
+      says so in one sentence. Never push, open a PR, approve, request changes,
+      merge or enable auto-merge: the review is the whole deliverable. Then
+      report dropped with the review URL in the summary, which closes the ticket
+      without another message. A later comment on the PR resumes the ticket:
+      review again, only the commits since your last review, when it asks for
+      one; otherwise report dropped again without replying."
+sources:
+  github:
+    # Who may request work, as login:id (https://api.github.com/users/<login>),
+    # so that nobody inherits a renamed or released login. Not the agent itself.
+    allowed:
+      - REPLACE_ME_LOGIN:REPLACE_ME_ID
