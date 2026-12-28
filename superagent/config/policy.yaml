@@ -26,8 +26,9 @@ rules:
       work and its diff is the specified target, so no design decision is open;
       a review changes nothing in the repository, so it fits the ticket scope
       whatever the PR's size. Skip draft PRs and PRs whose description asks for
-      no review. Accept silently, without an acknowledgement. Procedure: fetch
-      the head with `git fetch origin pull/<n>/head` in the ticket directory;
+      no review. Accept silently, without an acknowledgement. Procedure: in the
+      ticket directory, update the base with `git fetch origin <base>`, then
+      fetch the head with `git fetch origin pull/<n>/head`, in this order;
       run OpenCodeReview in delegation mode with `ocr delegate preview --format
       json --from origin/<base> --to FETCH_HEAD`, then `ocr delegate rule
       --format json` with the same flags and the reviewable paths; review each
@@ -44,13 +45,16 @@ rules:
       review again, only the commits since your last review, when it asks for
       one; otherwise report dropped again without replying."
   # Repairs the default branch. Uncomment this and `admission` below: a CI result
-  # has no sender, so it is ignored without it.
+  # has no sender, so it is ignored without it. Not yet tried on a real failure.
   #- id: ci-fix
   #  name: Broken default branch
   #  enabled: true
-  #  instruction: The CI of the default branch failed because of the code, not of an
-  #    outage or a flaky test. Find the cause and open a pull request that fixes it.
-  #    A result that passed or is still running asks for nothing.
+  #  instruction: "The CI of the default branch failed. For this rule, the failed
+  #    result is the requested work and a passing default branch is the established
+  #    standard to restore, so no design decision is open. Skip a result that passed
+  #    or is still running, and a failure caused by an outage or a flaky test. Accept
+  #    silently, without an acknowledgement. Find the cause and open a pull request
+  #    with the smallest fix; never disable or weaken a check to make it pass."
 sources:
   github:
     # Who may request work, as login:id (https://api.github.com/users/<login>),
