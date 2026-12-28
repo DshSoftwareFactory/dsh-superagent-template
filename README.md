@@ -97,6 +97,7 @@ Fill in these files. `grep -rn REPLACE_ME .` lists what is left.
 | [superagent/config/policy.yaml](superagent/config/policy.yaml) | who may request work, and which requests are accepted |
 | [superagent/config/sources/github.yaml](superagent/config/sources/github.yaml) | the watched repository again, and what the agent sees of it |
 | [superagent/config/executor.yaml](superagent/config/executor.yaml) | the author of the commits, the number of workers |
+| [superagent/config/prompts/communication.md](superagent/config/prompts/communication.md) | your GitHub login, in the line that opens every message |
 
 ### 7. Deploy
 
@@ -123,13 +124,32 @@ With a Docker add-on, every agent session has full control over the workspace. A
 
 Open a pull request; merging it deploys. Only the services whose files, settings or secrets changed restart. To go back, revert the commit. Changes to `README.md`, `docs/` and `host/` do not deploy.
 
-The panel shows the Superagent's settings but cannot change them, except to pause it. Its prompts are the image's own and improve with it. To replace one, add `communication.md`, `delivery.md` or `scope.md` to `superagent/config/prompts/`, starting from the built-in text:
+The panel shows the Superagent's settings and prompts but cannot change them, except to pause it.
+
+### Prompts
+
+What the agents do and say is set by the files in [superagent/config/prompts](superagent/config/prompts), which replace the image's own texts:
+
+| File | What it tells the agents |
+| --- | --- |
+| [communication.md](superagent/config/prompts/communication.md) | when to write to people, how, and the line that opens every GitHub message |
+| [delivery.md](superagent/config/prompts/delivery.md) | what a pull request must contain, and that a person merges it |
+| [scope.md](superagent/config/prompts/scope.md) | when to go on with a ticket, and when to stop with a draft |
+
+Edit them like any other file. They start from the built-in texts, with two changes: messages name you as the operator, and the agent never merges. You can also add skills, as `superagent/config/prompts/skills/<name>.md`. How the agents use their tools and handle tickets stays built into the image.
+
+An update of the image does not change your files. To see how they differ from the texts of the running version, on the host:
 
 ```sh
-docker compose exec harness cat /opt/dsh-superagent/prompts/team/delivery.md   # on the host
+cd ~/dsh-superagent
+for f in communication delivery scope; do
+  docker compose exec -T harness cat /opt/dsh-superagent/prompts/team/$f.md | diff - superagent/config/prompts/$f.md
+done
 ```
 
-Your file then replaces that text entirely, so compare it again after an update.
+If you delete a file, the built-in text applies.
+
+### Maintenance
 
 - **Updates**: install the [Renovate app](https://github.com/apps/renovate) on your copy and it opens a pull request for each new version. The checks start the new image before you merge.
 - **Rotate a secret**: set it again, then run the **deploy** workflow by hand.
