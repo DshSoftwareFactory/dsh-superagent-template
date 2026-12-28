@@ -19,7 +19,7 @@ The repository will hold no secret, so it can be public. In a private one, envir
 
 ### 1. A host
 
-Any Linux machine with Docker Engine 28.1 or later, Docker Compose, Tailscale, `jq`, `rsync`, and a user with uid 1000 who can run `docker`. For a new Ubuntu VPS or VM, [host/cloud-init.yaml](host/cloud-init.yaml) installs all of it. Plan 4 GB of memory for the Harness, 1 GB more for the browser add-on and 3 GB more for the Docker add-on.
+Any Linux machine with Docker Engine 28.1 or later, Docker Compose 2.36 or later, Tailscale, `jq`, `rsync`, and a user with uid 1000 who can run `docker`. For a new Ubuntu VPS or VM, [host/cloud-init.yaml](host/cloud-init.yaml) installs all of it. Plan 4 GB of memory for the Harness, 1 GB more for the browser add-on and 3 GB more for the Docker add-on.
 
 Prefer a host of its own: the Superagent acts on text written by other people. It can share one with a stack made from the personal template: they have separate networks, volumes and Docker daemons, but the same kernel.
 

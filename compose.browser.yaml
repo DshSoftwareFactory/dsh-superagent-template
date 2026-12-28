@@ -2,7 +2,8 @@
 # browser tests), since the image has none. Kitesurf is experimental.
 #
 # It has no authentication: the network it shares with the Harness alone is the
-# only access control. Needs Docker Engine 28.1 or later (interface_name).
+# only access control. Needs Docker Engine 28.1 and Docker Compose 2.36, or later
+# (interface_name).
 services:
   browser:
     image: ghcr.io/cloudflare/kitesurf:2026.12.6@sha256:b1ed80b6084056fc5901d3d63eda8853cecde3d21e3cedea02582c4b3e4bf88d
@@ -23,13 +24,15 @@ services:
     environment:
       DSH_BROWSER_CDP_URL: ws://browser:8787/devtools/browser
       # The web UI listens on this interface only, never on the browser's.
-      DSH_WEB_RELAY_INTERFACE: eth0
+      # Name every network's interface, and not eth*: Docker gives those names to
+      # unnamed ones, in random order.
+      DSH_WEB_RELAY_INTERFACE: web0
     networks:
       default:
-        interface_name: eth0
+        interface_name: web0
         gw_priority: 100
       browser:
-        interface_name: eth1
+        interface_name: browser0
     depends_on:
       browser:
         condition: service_started
