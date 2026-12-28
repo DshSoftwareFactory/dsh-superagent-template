@@ -52,7 +52,7 @@ In the [admin console](https://login.tailscale.com/admin):
 
    Never use `tag:dsh-host` as the source of an `ssh` rule: the agents' traffic leaves with the host's identity, so they could log in too.
 3. **On the host**: `sudo tailscale up --ssh --hostname=dsh-host --advertise-tags=tag:dsh-host`, then open the link it prints. A tagged machine loses its owner's access to the tailnet. If your policy is restricted, add a grant for each machine the agents need, such as a model server.
-4. **Settings → OAuth clients**: create two, each with the scope *Auth Keys: Write* only. Give one the tag `tag:dsh-ci`, for the deploy job, and the other `tag:dsh-web`, for the web UI. They do not expire.
+4. **[Trust credentials](https://console.tailscale.com/admin/settings/trust-credentials)**: create two OAuth clients (**Credential → OAuth**), each with the scope *Auth Keys: Write* only. Give one the tag `tag:dsh-ci`, for the deploy job, and the other `tag:dsh-web`, for the web UI. Copy each secret before you select **Done**: it is shown only once. They do not expire.
 
 ### 3. Sign-in
 
