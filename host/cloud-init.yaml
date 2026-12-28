@@ -28,7 +28,12 @@ write_files:
         "log-driver": "json-file",
         "log-opts": { "max-size": "20m", "max-file": "5" }
       }
+  # A machine whose kernel panics reboots after 10 seconds instead of hanging.
+  - path: /etc/sysctl.d/90-panic.conf
+    content: |
+      kernel.panic = 10
 runcmd:
+  - sysctl -p /etc/sysctl.d/90-panic.conf
   - install -m 0755 -d /etc/apt/keyrings
   - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
   - chmod a+r /etc/apt/keyrings/docker.asc

@@ -21,6 +21,8 @@ The repository will hold no secret, so it can be public. In a private one, envir
 
 Any Linux machine with Docker Engine 28.1 or later, Docker Compose 2.36 or later, Tailscale, `jq`, `rsync`, and a user with uid 1000 who can run `docker`. For a new Ubuntu VPS or VM, [host/cloud-init.yaml](host/cloud-init.yaml) installs all of it. Plan 4 GB of memory for the Harness, 1 GB more for the browser add-on and 3 GB more for the Docker add-on.
 
+For a VM of your own that will run the Kata add-on, turn on nested virtualization and use the CPU mode `host-passthrough` with `migratable='on'`. With `migratable='off'`, a VM's kernel [panicked while idle](https://github.com/DshSoftwareFactory/dsh-software-factory/issues/421): it saw a CPU feature (shadow stacks) without the state it needs to use it. On Unraid, which has no tool to build a cloud-init ISO, [this script](https://github.com/louisremi/dsh-software-factory-superagent-config/blob/main/host/create-vm.sh) creates such a VM; it reads the `cloud-init.yaml` next to it.
+
 Prefer a host of its own: the Superagent acts on text written by other people. It can share one with a stack made from the personal template: they have separate networks, volumes and Docker daemons, but the same kernel.
 
 ### 2. Tailscale
@@ -113,7 +115,7 @@ Turn one on by adding its file to `COMPOSE_FILE` in [stack.env](stack.env), sepa
 
 | File | What it adds | What it needs |
 | --- | --- | --- |
-| [compose.docker-kata.yaml](compose.docker-kata.yaml) | a Docker daemon for the agents, in its own microVM | KVM (nested virtualization in a VM), and once on the host: `sudo ~/dsh-superagent/host/install-kata.sh` |
+| [compose.docker-kata.yaml](compose.docker-kata.yaml) | a Docker daemon for the agents, in its own microVM | KVM (in a VM: nested virtualization and the CPU settings of [step 1](#1-a-host)), and once on the host: `sudo ~/dsh-superagent/host/install-kata.sh` |
 | [compose.docker-sysbox.yaml](compose.docker-sysbox.yaml) | the same without KVM, sharing the host's kernel | [host/install-sysbox.sh](host/install-sysbox.sh), run on the host before the first deploy (it refuses to run while containers exist) |
 | [compose.browser.yaml](compose.browser.yaml) | a headless browser for screenshots and browser tests | |
 | [compose.providers.yaml](compose.providers.yaml) | your own model providers, in [config/providers.patch.yml](config/providers.patch.yml) | secret `PROVIDER_API_KEY` |
@@ -166,3 +168,4 @@ Nothing is backed up: the settings are here and the work is on GitHub. Losing th
 | `tailscale` does not become healthy | the `tag:dsh-web` OAuth client: `docker compose logs tailscale` on the host |
 | GitHub refuses the sign-in address | the GitHub App's callback URL differs from the address of the web UI |
 | `harness` does not start the first time | the agent's token or its access to the repository: `docker compose logs harness` on the host |
+| The host, a VM, crashes or hangs while idle | possibly a CPU set to `migratable='off'`: see [step 1](#1-a-host) |
